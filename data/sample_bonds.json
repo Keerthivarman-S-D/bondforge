@@ -1,0 +1,115 @@
+{
+  "metadata": {
+    "dataset_name": "BondForge Illustrative Sample Portfolio",
+    "data_classification": "SYNTHETIC_ILLUSTRATIVE_DATA_NOT_REAL_MARKET_DATA",
+    "description": "Controlled synthetic bond, quote, yield-curve, and illustrative demand parameters for deterministic end-to-end verification."
+  },
+  "as_of": "2025-02-15T12:00:00+05:30",
+  "max_quote_age_seconds": 3600,
+  "bonds": [
+    {
+      "bond_id": "SAMPLE-BOND-001",
+      "issuer": "Illustrative Corporate Issuer A",
+      "face_value": "10000",
+      "coupon_rate": "0.08",
+      "issue_date": "2024-07-01",
+      "maturity_date": "2027-07-01",
+      "settlement_date": "2025-02-15",
+      "coupon_frequency": "semiannual",
+      "day_count": "ACT/365F",
+      "currency": "INR"
+    },
+    {
+      "bond_id": "SAMPLE-BOND-002",
+      "issuer": "Illustrative Sovereign Proxy B",
+      "face_value": "10000",
+      "coupon_rate": "0.0725",
+      "issue_date": "2024-09-15",
+      "maturity_date": "2026-08-31",
+      "settlement_date": "2025-02-15",
+      "coupon_frequency": "semiannual",
+      "day_count": "ACT/360",
+      "currency": "INR",
+      "end_of_month": true,
+      "stub_convention": "short_first",
+      "business_day_convention": "modified_following"
+    }
+  ],
+  "evaluation_yields": {
+    "SAMPLE-BOND-001": "0.085",
+    "SAMPLE-BOND-002": "0.075"
+  },
+  "market_quotes": [
+    {
+      "instrument_id": "SAMPLE-BOND-001",
+      "source": {
+        "source_id": "SYNTHETIC_EOD",
+        "source_name": "Illustrative Sample Feed",
+        "priority": 1,
+        "metadata": {
+          "classification": "synthetic"
+        }
+      },
+      "timestamp": "2025-02-15T11:30:00+05:30",
+      "currency": "INR",
+      "price_quote": {
+        "price": "9925.50",
+        "price_type": "clean"
+      },
+      "yield_quote": {
+        "annual_yield": "0.084"
+      }
+    },
+    {
+      "instrument_id": "SAMPLE-BOND-002",
+      "source": {
+        "source_id": "SYNTHETIC_EOD",
+        "source_name": "Illustrative Sample Feed",
+        "priority": 1,
+        "metadata": {
+          "classification": "synthetic"
+        }
+      },
+      "timestamp": "2025-02-15T11:45:00+05:30",
+      "currency": "INR",
+      "yield_quote": {
+        "annual_yield": "0.075"
+      }
+    }
+  ],
+  "yield_curves": [
+    {
+      "curve_id": "INR-ILLUSTRATIVE-ZERO",
+      "currency": "INR",
+      "as_of_date": "2025-02-15",
+      "day_count": "ACT/365F",
+      "compounding": "continuous",
+      "interpolation": "linear",
+      "extrapolation": "flat",
+      "points": [
+        { "tenor_years": "0.25", "zero_rate": "0.065" },
+        { "tenor_years": "0.5", "zero_rate": "0.068" },
+        { "tenor_years": "1.0", "zero_rate": "0.072" },
+        { "tenor_years": "2.0", "zero_rate": "0.076" },
+        { "tenor_years": "3.0", "zero_rate": "0.079" }
+      ]
+    }
+  ],
+  "forward_rate_intervals": [
+    { "curve_id": "INR-ILLUSTRATIVE-ZERO", "start_tenor": "0.5", "end_tenor": "2.0" },
+    { "curve_id": "INR-ILLUSTRATIVE-ZERO", "start_tenor": "1.0", "end_tenor": "3.0" }
+  ],
+  "illustrative_demand": {
+    "note": "Illustrative synthetic demand parameters only; not empirical market data.",
+    "constant_elasticity_model": {
+      "reference_price": "10000",
+      "reference_quantity": "1000",
+      "price_elasticity": "-1.25"
+    },
+    "scenario_prices": ["9500", "10000", "10500"],
+    "two_point_observations": [
+      { "price": "9800", "quantity": "1025" },
+      { "price": "10200", "quantity": "975" }
+    ]
+  }
+}
