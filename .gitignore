@@ -18,6 +18,7 @@ dist/
 .coverage
 htmlcov/
 benchmarks/*.json
+!benchmarks/benchmark_results.json
 benchmarks/*.csv
 *.log
 

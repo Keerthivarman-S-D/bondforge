@@ -1,12 +1,12 @@
 [build-system]
-requires = ["setuptools>=75"]
+requires = ["setuptools==84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "bondforge"
 version = "0.1.0"
 description = "High-precision bond pricing engine"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.15"
 dependencies = [
     "pydantic==2.12.5"
 ]
@@ -15,6 +15,9 @@ dependencies = [
 dev = [
     "pytest==9.1.1"
 ]
+
+[project.scripts]
+bondforge = "bondforge.api.main:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

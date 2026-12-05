@@ -1,39 +1,41 @@
 # BondForge — Technical Submission Report
 
-## 1. Architecture and Design
-BondForge uses a modular Python `src/` layout separating domain models, financial conventions, schedule/cash-flow engines, pricing/analytics, market-data ingestion, demand elasticity, and CLI execution. Core financial inputs and outputs use Pydantic v2 (`pydantic==2.12.5`) and Python `Decimal` arithmetic (`FinancialDecimal` explicitly rejects `float`, `bool`, `NaN`, and `±Infinity`). Business logic resides in pure functions under `src/bondforge/`, completely decoupled from JSON parsing in [main.py](src/bondforge/api/main.py).
+- **Problem Number & Title**: 1.High-Precision Bond Pricing Engine
+- **Candidate Name**: Keerthivarman S D
+- **Institution & Roll Identifier**: Madras Institute of Technology, Anna University, Chennai | Roll Identifier: 2023503014
+- **GitHub Repository Link**: https://github.com/Keerthivarman-S-D/bondforge/
+- **Target Commit Hash**: 0c6e1cf3587aaa68a3ba573a985f4a53aa9620e8
 
-## 2. Financial Methodology
-Coupon schedules ([generator.py](src/bondforge/schedule/generator.py)) separate contractual `[accrual_start, accrual_end]` dates from adjusted `payment_date` values across `UNADJUSTED`, `FOLLOWING`, `MODIFIED_FOLLOWING`, and `PRECEDING` conventions using a configurable `HolidayCalendar` (weekend-only `{5, 6}` fallback). Explicit `StubConvention` (`NONE`, `SHORT_FIRST`, `LONG_FIRST`, `SHORT_FINAL`, `LONG_FINAL`) and `end_of_month` rules prevent silent stub assumptions. Cash flows ([generator.py](src/bondforge/cashflows/generator.py)) and accrued interest ([accrued_interest.py](src/bondforge/pricing/accrued_interest.py)) share `calculate_interest()` via `year_fraction()` (`ACT/365F` and `ACT/360`).
+## 1. Problem Definition
+Fixed-income pricing pipelines often fail silently through binary `float` rounding drift, unvalidated market quotes, implicit stub/calendar assumptions, and inconsistent risk reconciliation. BondForge delivers a deterministic Python bond-pricing and risk engine using `Decimal` arithmetic and strict Pydantic v2 validation across cash-flow schedules, single-YTM valuation, spot-curve discounting, market-quote reconciliation, and illustrative demand elasticity.
 
-Single-YTM pricing (`price_bond()` in [bond_pricer.py](src/bondforge/pricing/bond_pricer.py)) computes dirty price in absolute currency units matching `Bond.face_value`, using periodic compounding (`annual_yield / payments_per_year`) and fractional exponent `(next_coupon - settlement_date).days / (next_coupon - previous_coupon).days`. Simplified entitlement filters periods by `accrual_end > settlement_date` and raises `ValueError` in backward-adjusted `[payment_date, accrual_end)` windows.
+## 2. Solution Approach with usecase
+A fixed-income analyst supplies a batch JSON portfolio containing bond contracts, dealer clean/dirty price and yield quotes, evaluation yields, zero-coupon curves, and illustrative demand parameters. BondForge validates every input, resolves duplicate quotes deterministically, constructs schedules and cash flows, values each bond under single-YTM and spot curves, computes Macaulay/Modified duration, convexity, DV01, and key-rate durations (KRDs), and reconciles dealer quotes against model YTM without overwriting discrepancies.
 
-## 3. Market-Data Handling
-[market_data.py](src/bondforge/models/market_data.py) separates `MarketQuote`, `PriceQuote` (`CLEAN`/`DIRTY`), `YieldQuote` (`annual_yield > -1`), and `MarketDataSource` from `Bond`. [processor.py](src/bondforge/market_data/processor.py) validates timezone-aware timestamps, future timestamps, configurable `max_age` staleness, currency consistency, and unknown instrument IDs against supplied bond registries without silently substituting missing values. Duplicate quotes resolve deterministically via `LATEST_TIMESTAMP`, `HIGHEST_PRIORITY_SOURCE`, or `REJECT_ON_DUPLICATE` using a `hash()`-free canonical tuple key. [market_pricing.py](src/bondforge/pricing/market_pricing.py) normalizes clean/dirty prices once per evaluation and reports signed `yield_difference` and `price_difference` without overwriting either field.
+## 3. User Interface Design wherever applicable
+BondForge is a headless Python library and CLI (`bondforge.api.main` / `bondforge`); no graphical UI is implemented because the target workflow is reproducible batch valuation and CI-verified automation. The CLI reads JSON via `--input` using `parse_float=str`, prints deterministic JSON to `stdout`, and exits `1` with diagnostics on `stderr` upon validation or file failures.
 
-## 4. Quantitative and Yield-Curve Analytics
-[analytics.py](src/bondforge/pricing/analytics.py) implements Bisection YTM solving (`calculate_ytm()`) over `[-0.999999, 100]`, distinguishing sub-annual finite `-1` domain limits from `ANNUAL` unbounded limits, search-bracket failures, `Decimal` precision exhaustion, and iteration limits. `calculate_risk_metrics()` computes dirty price, Macaulay duration, Modified duration (`D_Mac / (1 + y/m)`), analytic Convexity, and positive-magnitude DV01 in one cash-flow pass.
+## 4. System Architecture & Technical Approach
+Under `src/bondforge/`, pure domain schemas (`models/bond.py`, `market_data.py`, `yield_curve.py`) pair with `conventions/` (`ACT/365F`, `ACT/360`, business-day calendars), `schedule/` (EOM and stub periods), `cashflows/`, `pricing/` (`bond_pricer.py`, `accrued_interest.py`, `price_conventions.py`, `analytics.py`, `discounting.py`, `market_pricing.py`), `market_data/processor.py`, `elasticity/demand_model.py`, and `api/main.py`. Dependencies pin Python `3.14.5` (`.python-version`), `setuptools==84.2.1`, `pydantic==2.12.5`, and `pytest==9.1.1` in `pyproject.toml`, locked across 12 packages in `uv.lock`.
 
-[discounting.py](src/bondforge/pricing/discounting.py) models zero-coupon `YieldCurve` discounting (`CONTINUOUS`, `ANNUAL`, `SEMIANNUAL`) with linear zero-rate interpolation, `REJECT`/`FLAT` extrapolation, direct `DF(0) = 1`, forward rates (`calculate_forward_rate()`), and bump-and-revalue central-difference `calculate_key_rate_durations()` and parallel `calculate_curve_dv01()`. Under linear interpolation, node KRDs reflect triangular perturbations; node sums approximate parallel sensitivity without forced reconciliation.
+## 5. Invariants, Concurrency & Edge Conditions
+`FinancialDecimal` rejects `float`, `bool`, `NaN`, and `±Infinity`. Verified invariants cover `dirty = clean + accrued`, positive finite dirty prices, inverse price-yield monotonicity, ordered cash flows, positive discount factors (`DF(0) = 1` bypassing curve extrapolation), `DF(t1) * DF_fwd(t1, t2) = DF(t2)`, bisection YTM recovery within `1e-8`, and finite-difference duration/convexity agreement.
 
-## 5. Price Elasticity of Demand
-[demand_model.py](src/bondforge/elasticity/demand_model.py) is isolated from yield-risk analytics: bond YTM, duration, and convexity measure sensitivity to interest-rate changes, whereas price elasticity measures quantity demanded response to price (`%ΔQ / %ΔP`). `estimate_price_elasticity()` computes two-point log-log elasticity (`ln(Q2 / Q1) / ln(P2 / P1)`), rejecting equal prices and noting two points do not constitute a statistically robust market estimate. `ConstantElasticityDemandModel` evaluates `Q_ref * (P / P_ref) ** elasticity` in `Decimal`, rejecting non-positive predictions from underflow.
+Edge guards enforce `1 + periodic_yield > 0`, `Bond.coupon_rate` in `[0, 1]` as an explicit supported-domain constraint, `ValueError` in backward-adjusted `[payment_date, accrual_end)` windows, `Decimal` underflow checks (`predicted > 0`) in `predict_quantity()`, UTC quote checks, and `hash()`-free tie-breaking. Execution is sequential single-process (no concurrency races). Across 14 `pytest` modules, **`284 passed, 0 failed, 0 skipped`**, including 1,068 generated bonds (`23,204` invariant checks, `seed=20260412`).
 
-## 6. Validation and Testing
-All core modules are covered by 13 populated `pytest` modules without mocked financial formulas or relaxed tolerances. Verification includes analytical round-trips, positive dirty-price and inverse price-yield monotonicity invariants, central finite-difference cross-checks, `DF(t1) * DF_fwd(t1, t2) = DF(t2)` identities, rollback/boundary rejection, cross-timezone UTC comparisons, input-order invariance, and subprocess CLI tests. Running `python -m pytest -v` passes **269 passed, 0 failed** in `5.25s`.
+## 6. Empirical Benchmarks & Performance Metrics
+Sequential single-process `price_bond()` benchmarks (`benchmarks/benchmark_pricing.py`, artifact `benchmarks/benchmark_results.json`, `seed=20260412`, 10 warm-ups, 5 repeats) evaluated heterogeneous portfolios (`ANNUAL`/`SEMIANNUAL`/`QUARTERLY`/`MONTHLY`, `ACT/365F`/`ACT/360`, `1Y–30Y` maturities, 5 yield regimes) on `CPython 3.14.5`, `Windows-11-10.0.26300-SP0` (`AMD64`, 12 logical CPUs), `pydantic==2.12.5`:
 
-## 7. Performance and Reproducibility
-Calculations are deterministic using `Decimal` arithmetic (`parse_float=str` on JSON input) and canonical sorting. CLI execution (`python -m bondforge.api.main --input data/sample_bonds.json`) completed in **0.612 seconds** (`612.43 ms`), well below the three-minute limit, using explicitly labelled synthetic inputs ([sample_bonds.json](data/sample_bonds.json), `SYNTHETIC_ILLUSTRATIVE_DATA_NOT_REAL_MARKET_DATA`).
+| Portfolio | Median (s) | Throughput | Per-Item Med / P95 | Peak Traced Py Heap |
+| --- | ---: | ---: | --- | ---: |
+| 100 | 0.0853 | 1,171.98 ops/s | 0.3233 / 2.8267 ms | 277.41 KiB |
+| 1,000 | 1.1047 | 905.19 ops/s | 0.3580 / 4.5458 ms | 456.04 KiB |
+| 10,000 | 10.4772 | 954.45 ops/s | 0.3531 / 4.5128 ms | 494.90 KiB |
 
-Measured Phase 18 benchmark results ([benchmark_pricing.py](benchmarks/benchmark_pricing.py)):
+Checksums and SHA-256 digests matched across repetitions and two runs (`~0.2%–2.1%` relative difference between two benchmark runs). Sample CLI (`data/sample_bonds.json`, `SYNTHETIC_ILLUSTRATIVE_DATA_NOT_REAL_MARKET_DATA`) passes deterministically (`bond_count=2`). `tracemalloc` tracks transient Python heap only, excluding CPython RSS and preloaded `Bond` objects.
 
-| Operations | Median time | Throughput |
-| --- | --- | --- |
-| 10 | 2.141 ms | 4,669.84 ops/s |
-| 100 | 21.809 ms | 4,585.22 ops/s |
-| 1,000 | 214.057 ms | 4,671.66 ops/s |
+## 7. Trade-Off Analysis & Scalability Limits
+Pure Python `Decimal` plus per-call schedule generation prioritizes exact auditability over C/NumPy speed, with per-item p95 latency of approximately 4.5 ms across the tested portfolios and sequential single-process throughput of approximately 954 ops/s for 10,000 bonds. Unsupported features include `30/360`/`ACT/ACT`, `coupon_rate > 1`, curve bootstrapping, non-linear interpolation, ex-dividend record dates, live feeds, empirical demand datasets, and parallelism. `Dockerfile` (locked `uv`) is `NOT VERIFIED` locally (Docker absent); remote CI (`.github/workflows/tests.yml`) is `PENDING` push.
 
-These timings reflect sequential single-process `price_bond()` calls cycling through two synthetic sample bonds, with peak traced memory (`6,080` bytes / `5.94 KiB`) measured in a separate `tracemalloc` pass; they do not represent parallel scaling or heterogeneous portfolio performance.
-
-## 8. Limitations
-Key limitations include: support for only `ACT/365F` and `ACT/360` day counts (no `30/360` or `ACT/ACT`), linear zero-rate interpolation only (discontinuous forward rates at knots), no yield-curve bootstrapping from market instruments, no live market-data feeds or empirical demand datasets, explicit rejection of settlement in backward-adjusted `[payment_date, accrual_end)` windows pending record-date support, schedule-period exponent approximation in single-YTM pricing for irregular stubs, and unverified Docker build/runtime execution ([Dockerfile](Dockerfile) and [.dockerignore](.dockerignore) are implemented, but Docker is not installed in the verification environment).
+## 8. AI Assistance Audit Log (Mandatory)
+ChatGPT is the only confirmed AI tool used during development for brainstorming validation rules, module structure, and edge-case checklists. All code, formulas, tests, and docs were reviewed by the candidate against the 284-test suite and benchmark outputs. No independently verifiable AI-introduced defect is recorded in git history, so none is fabricated.

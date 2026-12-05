@@ -1,0 +1,202 @@
+{
+  "benchmark": "BondForge Heterogeneous Portfolio Sequential Pricing Benchmark",
+  "execution_mode": "sequential_single_process",
+  "environment": {
+    "python_version": "3.14.5",
+    "python_implementation": "CPython",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+    "cpu_count": 12,
+    "dependencies": {
+      "bondforge": "0.1.0",
+      "pydantic": "2.12.5",
+      "pydantic-core": "2.41.5",
+      "annotated-types": "0.8.0",
+      "typing-extensions": "4.16.0",
+      "typing-inspection": "0.4.5",
+      "pytest": "9.1.1"
+    }
+  },
+  "configuration": {
+    "portfolio_sizes": [
+      100,
+      1000,
+      10000
+    ],
+    "seed": 20260412,
+    "warmup_operations": 10,
+    "repetitions": 5,
+    "pricing_function": "bondforge.pricing.bond_pricer.price_bond",
+    "portfolio_generation_timed_separately": true,
+    "timer": "time.perf_counter() for uninstrumented portfolio passes; time.perf_counter_ns() in dedicated per-instrument pass",
+    "memory_profiler": "tracemalloc.get_traced_memory() peak in a dedicated pass"
+  },
+  "portfolios": [
+    {
+      "portfolio_size": 100,
+      "portfolio_tier": "small",
+      "portfolio_generation_seconds": 0.002084,
+      "composition": {
+        "coupon_frequencies": {
+          "annual": 25,
+          "monthly": 25,
+          "quarterly": 25,
+          "semiannual": 25
+        },
+        "day_counts": {
+          "ACT/360": 48,
+          "ACT/365F": 52
+        },
+        "yield_environments": {
+          "high_stress": 28,
+          "low_positive": 14,
+          "moderate_positive": 14,
+          "negative": 30,
+          "zero": 14
+        },
+        "zero_coupon_instruments": 9
+      },
+      "repetitions": 5,
+      "warmup_operations": 10,
+      "total_timed_pricing_seconds": 0.424679,
+      "run_durations_seconds": [
+        0.085326,
+        0.085582,
+        0.083884,
+        0.084031,
+        0.085856
+      ],
+      "portfolio_latency_seconds": {
+        "min": 0.083884,
+        "median": 0.085326,
+        "mean": 0.084936,
+        "max": 0.085856,
+        "stdev": 0.000914
+      },
+      "per_instrument_latency_ms": {
+        "min": 0.0435,
+        "median": 0.3233,
+        "p95": 2.8267,
+        "max": 7.9539
+      },
+      "throughput_ops_per_sec_median": 1171.98,
+      "throughput_ops_per_sec_max": 1192.13,
+      "peak_traced_memory_bytes": 284072,
+      "peak_traced_memory_kib": 277.41,
+      "all_prices_finite_and_positive": true,
+      "price_checksum_sum": "64663869.01074693286899318898",
+      "output_sha256": "89905152865944d7eabf61568b380cdca958dc55868a27654cd39873383fa39b"
+    },
+    {
+      "portfolio_size": 1000,
+      "portfolio_tier": "medium",
+      "portfolio_generation_seconds": 0.011806,
+      "composition": {
+        "coupon_frequencies": {
+          "annual": 250,
+          "monthly": 250,
+          "quarterly": 250,
+          "semiannual": 250
+        },
+        "day_counts": {
+          "ACT/360": 500,
+          "ACT/365F": 500
+        },
+        "yield_environments": {
+          "high_stress": 285,
+          "low_positive": 143,
+          "moderate_positive": 143,
+          "negative": 286,
+          "zero": 143
+        },
+        "zero_coupon_instruments": 120
+      },
+      "repetitions": 5,
+      "warmup_operations": 10,
+      "total_timed_pricing_seconds": 5.559473,
+      "run_durations_seconds": [
+        1.104738,
+        1.096742,
+        1.117232,
+        1.138377,
+        1.102383
+      ],
+      "portfolio_latency_seconds": {
+        "min": 1.096742,
+        "median": 1.104738,
+        "mean": 1.111895,
+        "max": 1.138377,
+        "stdev": 0.016591
+      },
+      "per_instrument_latency_ms": {
+        "min": 0.0326,
+        "median": 0.358,
+        "p95": 4.5458,
+        "max": 19.3208
+      },
+      "throughput_ops_per_sec_median": 905.19,
+      "throughput_ops_per_sec_max": 911.79,
+      "peak_traced_memory_bytes": 466984,
+      "peak_traced_memory_kib": 456.04,
+      "all_prices_finite_and_positive": true,
+      "price_checksum_sum": "800620329.8200269101779904412",
+      "output_sha256": "89690fc832cd329caaa264f302fa0ca390e2ebfd37dea960e92c194151048fcb"
+    },
+    {
+      "portfolio_size": 10000,
+      "portfolio_tier": "large",
+      "portfolio_generation_seconds": 0.157854,
+      "composition": {
+        "coupon_frequencies": {
+          "annual": 2500,
+          "monthly": 2500,
+          "quarterly": 2500,
+          "semiannual": 2500
+        },
+        "day_counts": {
+          "ACT/360": 5000,
+          "ACT/365F": 5000
+        },
+        "yield_environments": {
+          "high_stress": 2856,
+          "low_positive": 1429,
+          "moderate_positive": 1428,
+          "negative": 2858,
+          "zero": 1429
+        },
+        "zero_coupon_instruments": 1460
+      },
+      "repetitions": 5,
+      "warmup_operations": 10,
+      "total_timed_pricing_seconds": 52.833262,
+      "run_durations_seconds": [
+        10.770947,
+        10.472137,
+        10.641208,
+        10.477203,
+        10.471767
+      ],
+      "portfolio_latency_seconds": {
+        "min": 10.471767,
+        "median": 10.477203,
+        "mean": 10.566652,
+        "max": 10.770947,
+        "stdev": 0.135307
+      },
+      "per_instrument_latency_ms": {
+        "min": 0.0316,
+        "median": 0.3531,
+        "p95": 4.5128,
+        "max": 22.7991
+      },
+      "throughput_ops_per_sec_median": 954.45,
+      "throughput_ops_per_sec_max": 954.95,
+      "peak_traced_memory_bytes": 506776,
+      "peak_traced_memory_kib": 494.9,
+      "all_prices_finite_and_positive": true,
+      "price_checksum_sum": "7930255095.598533559845659164",
+      "output_sha256": "5f8c1928418aa751dae37fb1fc8f5207b989890be77525896d145e32d30b2f69"
+    }
+  ]
+}

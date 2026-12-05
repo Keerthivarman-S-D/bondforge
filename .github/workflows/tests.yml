@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - submission-compliance-fixes
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-cli:
+    name: Test Suite and Sample CLI
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+
+      - name: Install pinned uv with lockfile caching
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          version: "0.11.26"
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+          cache-python: true
+
+      - name: Install pinned Python from .python-version
+        run: uv python install
+
+      - name: Install locked dependencies from uv.lock
+        run: uv sync --locked --extra dev
+
+      - name: Verify Python and uv versions
+        shell: bash
+        run: |
+          EXPECTED_PY="$(tr -d '[:space:]' < .python-version)"
+          ACTUAL_PY="$(uv run --locked --no-sync python -c 'import platform; print(platform.python_version())')"
+          echo "Expected Python: ${EXPECTED_PY}, Actual Python: ${ACTUAL_PY}"
+          test "${ACTUAL_PY}" = "${EXPECTED_PY}"
+          uv --version
+
+      - name: Run full test suite
+        run: uv run --locked --extra dev pytest -v
+
+      - name: Verify sample CLI workflow and JSON output
+        shell: bash
+        env:
+          CLI_OUT: ${{ runner.temp }}/bondforge_cli_output.json
+        run: |
+          uv run --locked python -m bondforge.api.main --input data/sample_bonds.json > "${CLI_OUT}"
+          uv run --locked python - <<'EOF'
+          import json
+          import os
+
+          with open(os.environ["CLI_OUT"], encoding="utf-8") as fh:
+              payload = json.load(fh)
+
+          assert payload["bond_count"] == 2, f"Expected bond_count=2, got {payload.get('bond_count')}"
+          assert len(payload["bonds"]) == 2
+          print("Verified sample CLI JSON output: bond_count =", payload["bond_count"])
+          EOF

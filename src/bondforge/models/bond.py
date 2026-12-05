@@ -8,6 +8,11 @@ from bondforge.conventions.calendars import (
     BusinessDayConvention,
     HolidayCalendar,
 )
+from bondforge.models.market_data import (
+    CurrencyCode,
+    FinancialDecimal,
+    NonEmptyStr,
+)
 
 
 class CouponFrequency(str, Enum):
@@ -33,11 +38,11 @@ class StubConvention(str, Enum):
 
 
 class Bond(BaseModel):
-    bond_id: str
-    issuer: str
+    bond_id: NonEmptyStr
+    issuer: NonEmptyStr
 
-    face_value: Decimal = Field(gt=0)
-    coupon_rate: Decimal = Field(ge=0, le=1)
+    face_value: FinancialDecimal = Field(gt=Decimal("0"))
+    coupon_rate: FinancialDecimal = Field(ge=Decimal("0"), le=Decimal("1"))
 
     issue_date: date
     maturity_date: date
@@ -46,7 +51,7 @@ class Bond(BaseModel):
     coupon_frequency: CouponFrequency
     day_count: DayCountConvention
 
-    currency: str = "INR"
+    currency: CurrencyCode = "INR"
 
     end_of_month: bool = False
     stub_convention: StubConvention = StubConvention.NONE

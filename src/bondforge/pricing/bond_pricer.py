@@ -29,6 +29,9 @@ def price_bond(bond: Bond, annual_yield: Decimal) -> Decimal:
     - Finite ``annual_yield`` values satisfying ``1 + periodic_yield > 0`` are
       supported.
     """
+    if not isinstance(bond, Bond):
+        raise TypeError("bond must be a Bond")
+
     if bond.coupon_frequency not in FREQUENCY_MAP:
         raise ValueError(f"Unsupported coupon frequency: {bond.coupon_frequency}")
 

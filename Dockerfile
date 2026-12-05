@@ -1,14 +1,21 @@
 FROM python:3.14.5-slim
 
+COPY --from=ghcr.io/astral-sh/uv:0.11.26 /uv /bin/uv
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    UV_NO_CACHE=1 \
+    UV_PYTHON=/usr/local/bin/python \
+    UV_PROJECT_ENVIRONMENT=/app/.venv \
+    PATH="/app/.venv/bin:$PATH"
 
 WORKDIR /app
 
-COPY pyproject.toml ./
-COPY src ./src
+COPY .python-version pyproject.toml uv.lock ./
+RUN uv sync --locked --no-dev --no-install-project
 
-RUN python -m pip install --no-cache-dir .
+COPY src ./src
+RUN uv sync --locked --no-dev --no-editable
 
 COPY data ./data
 

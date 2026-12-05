@@ -3,7 +3,11 @@ from decimal import Decimal
 
 import pytest
 
-from bondforge.cashflows.generator import calculate_interest, generate_cashflows
+from bondforge.cashflows.generator import (
+    calculate_coupon,
+    calculate_interest,
+    generate_cashflows,
+)
 from bondforge.models.bond import (
     Bond,
     CouponFrequency,
@@ -150,3 +154,19 @@ def test_calculate_interest_validation():
             date(2024, 7, 1),
             DayCountConvention.ACT_365_FIXED,
         )
+
+
+def test_calculate_coupon_validation():
+    assert calculate_coupon(
+        Decimal("10000"),
+        Decimal("0.08"),
+        CouponFrequency.SEMIANNUAL,
+    ) == Decimal("400")
+
+    for bad_face in (10000.0, Decimal("0"), Decimal("-100"), Decimal("NaN")):
+        with pytest.raises(ValueError, match="face_value"):
+            calculate_coupon(bad_face, Decimal("0.08"), CouponFrequency.SEMIANNUAL)  # type: ignore[arg-type]
+
+    for bad_rate in (0.08, Decimal("-0.01"), Decimal("Infinity")):
+        with pytest.raises(ValueError, match="coupon_rate"):
+            calculate_coupon(Decimal("10000"), bad_rate, CouponFrequency.SEMIANNUAL)  # type: ignore[arg-type]
