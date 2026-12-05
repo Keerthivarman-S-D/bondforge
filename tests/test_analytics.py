@@ -280,6 +280,8 @@ def test_ytm_invalid_tolerance_raises_value_error(bad_tol: Decimal):
 
 def test_ytm_invalid_types_and_max_iterations():
     bond = _make_bond()
+    with pytest.raises(TypeError, match="Bond"):
+        calculate_ytm("not-a-bond", Decimal("10000"))  # type: ignore[arg-type]
     with pytest.raises(TypeError):
         calculate_ytm(bond, 10000.0)  # type: ignore[arg-type]
     with pytest.raises(TypeError):

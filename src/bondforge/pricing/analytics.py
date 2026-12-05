@@ -51,6 +51,9 @@ def calculate_ytm(
     ``[MIN_SEARCH_YIELD, MAX_SEARCH_YIELD]``; when a bracket cannot be found
     within those search limits, ``ValueError`` is raised explicitly.
     """
+    if not isinstance(bond, Bond):
+        raise TypeError("bond must be a Bond")
+
     _validate_positive_decimal(target_dirty_price, "target_dirty_price")
     _validate_positive_decimal(tolerance, "tolerance")
 

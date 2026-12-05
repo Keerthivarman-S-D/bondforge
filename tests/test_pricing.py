@@ -348,6 +348,8 @@ def test_non_decimal_yield_raises_type_error():
     bond = _make_bond(settlement_date=date(2024, 8, 15))
     with pytest.raises(TypeError):
         price_bond(bond, 0.10)  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match="Bond"):
+        price_bond("not-a-bond", Decimal("0.10"))  # type: ignore[arg-type]
 
 
 def test_unsupported_coupon_frequency_raises_value_error():

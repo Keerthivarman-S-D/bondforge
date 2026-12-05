@@ -19,12 +19,32 @@ FREQUENCY_MAP = {
 }
 
 
+def _validate_coupon_inputs(face_value: Decimal, coupon_rate: Decimal) -> None:
+    if (
+        isinstance(face_value, bool)
+        or not isinstance(face_value, Decimal)
+        or not face_value.is_finite()
+        or face_value <= Decimal("0")
+    ):
+        raise ValueError("face_value must be a positive finite Decimal")
+
+    if (
+        isinstance(coupon_rate, bool)
+        or not isinstance(coupon_rate, Decimal)
+        or not coupon_rate.is_finite()
+        or coupon_rate < Decimal("0")
+    ):
+        raise ValueError("coupon_rate must be a non-negative finite Decimal")
+
+
 def calculate_coupon(
     face_value: Decimal,
     coupon_rate: Decimal,
     frequency: CouponFrequency,
 ) -> Decimal:
     """Calculate nominal equal-period coupon amount from payment frequency."""
+    _validate_coupon_inputs(face_value, coupon_rate)
+
     if frequency not in FREQUENCY_MAP:
         raise ValueError(f"Unsupported coupon frequency: {frequency}")
 
@@ -41,19 +61,7 @@ def calculate_interest(
     day_count: DayCountConvention,
 ) -> Decimal:
     """Calculate interest over [start_date, end_date] using ``day_count``."""
-    if (
-        not isinstance(face_value, Decimal)
-        or not face_value.is_finite()
-        or face_value <= Decimal("0")
-    ):
-        raise ValueError("face_value must be a positive finite Decimal")
-
-    if (
-        not isinstance(coupon_rate, Decimal)
-        or not coupon_rate.is_finite()
-        or coupon_rate < Decimal("0")
-    ):
-        raise ValueError("coupon_rate must be a non-negative finite Decimal")
+    _validate_coupon_inputs(face_value, coupon_rate)
 
     accrual_fraction = year_fraction(start_date, end_date, day_count)
     return face_value * coupon_rate * accrual_fraction

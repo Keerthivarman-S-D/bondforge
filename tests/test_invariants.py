@@ -2,7 +2,9 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from pydantic import ValidationError
 
+from bondforge.cashflows.models import CashFlow
 from bondforge.models.bond import Bond, CouponFrequency, DayCountConvention
 from bondforge.pricing.bond_pricer import price_bond
 
@@ -82,3 +84,105 @@ def test_price_and_yield_move_inversely_for_fixed_rate_bonds(
 
     for lower_yield_price, higher_yield_price in zip(prices, prices[1:]):
         assert lower_yield_price > higher_yield_price
+
+
+def test_bond_and_cashflow_reject_float_bool_nan_and_invalid_strings():
+    # Exact coupon-rate domain boundaries [0, 1] are accepted
+    zero_coupon = _make_fixed_rate_bond(
+        frequency=CouponFrequency.SEMIANNUAL,
+        coupon_rate=Decimal("0"),
+    )
+    hundred_pct_coupon = _make_fixed_rate_bond(
+        frequency=CouponFrequency.SEMIANNUAL,
+        coupon_rate=Decimal("1"),
+    )
+    assert zero_coupon.coupon_rate == Decimal("0")
+    assert hundred_pct_coupon.coupon_rate == Decimal("1")
+
+    # Outside [0, 1] rejected
+    for bad_coupon in (Decimal("-0.0001"), Decimal("1.0001")):
+        with pytest.raises(ValidationError):
+            _make_fixed_rate_bond(
+                frequency=CouponFrequency.SEMIANNUAL,
+                coupon_rate=bad_coupon,
+            )
+
+    # Floats, bools, and non-finite Decimals rejected on Bond
+    for bad_num in (10000.0, True, False, Decimal("NaN"), Decimal("Infinity")):
+        with pytest.raises(ValidationError):
+            Bond(
+                bond_id="INV-ERR",
+                issuer="Issuer",
+                face_value=bad_num,  # type: ignore[arg-type]
+                coupon_rate=Decimal("0.08"),
+                issue_date=date(2024, 1, 1),
+                maturity_date=date(2025, 1, 1),
+                settlement_date=date(2024, 1, 1),
+                coupon_frequency=CouponFrequency.SEMIANNUAL,
+                day_count=DayCountConvention.ACT_365_FIXED,
+            )
+    for bad_rate in (0.08, True, Decimal("NaN"), Decimal("-Infinity")):
+        with pytest.raises(ValidationError):
+            Bond(
+                bond_id="INV-ERR",
+                issuer="Issuer",
+                face_value=Decimal("10000"),
+                coupon_rate=bad_rate,  # type: ignore[arg-type]
+                issue_date=date(2024, 1, 1),
+                maturity_date=date(2025, 1, 1),
+                settlement_date=date(2024, 1, 1),
+                coupon_frequency=CouponFrequency.SEMIANNUAL,
+                day_count=DayCountConvention.ACT_365_FIXED,
+            )
+
+    # Blank identifiers and invalid currency rejected; lowercase 3-letter currency normalized
+    with pytest.raises(ValidationError):
+        Bond(
+            bond_id="   ",
+            issuer="Issuer",
+            face_value=Decimal("10000"),
+            coupon_rate=Decimal("0.08"),
+            issue_date=date(2024, 1, 1),
+            maturity_date=date(2025, 1, 1),
+            settlement_date=date(2024, 1, 1),
+            coupon_frequency=CouponFrequency.SEMIANNUAL,
+            day_count=DayCountConvention.ACT_365_FIXED,
+        )
+    with pytest.raises(ValidationError):
+        Bond(
+            bond_id="INV-ERR",
+            issuer="Issuer",
+            face_value=Decimal("10000"),
+            coupon_rate=Decimal("0.08"),
+            issue_date=date(2024, 1, 1),
+            maturity_date=date(2025, 1, 1),
+            settlement_date=date(2024, 1, 1),
+            coupon_frequency=CouponFrequency.SEMIANNUAL,
+            day_count=DayCountConvention.ACT_365_FIXED,
+            currency="12",
+        )
+    normalized = Bond(
+        bond_id="  INV-NORM  ",
+        issuer=" Issuer ",
+        face_value=Decimal("10000"),
+        coupon_rate=Decimal("0.08"),
+        issue_date=date(2024, 1, 1),
+        maturity_date=date(2025, 1, 1),
+        settlement_date=date(2024, 1, 1),
+        coupon_frequency=CouponFrequency.SEMIANNUAL,
+        day_count=DayCountConvention.ACT_365_FIXED,
+        currency=" inr ",
+    )
+    assert normalized.bond_id == "INV-NORM"
+    assert normalized.issuer == "Issuer"
+    assert normalized.currency == "INR"
+
+    # CashFlow rejects float/bool/NaN
+    for bad_cf_amt in (100.0, True, Decimal("NaN")):
+        with pytest.raises(ValidationError):
+            CashFlow(
+                payment_date=date(2025, 1, 1),
+                interest_amount=bad_cf_amt,  # type: ignore[arg-type]
+                principal_amount=Decimal("0"),
+                total_amount=Decimal("100"),
+            )
