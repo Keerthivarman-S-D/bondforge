@@ -35,7 +35,25 @@ Sequential single-process `price_bond()` benchmarks (`benchmarks/benchmark_prici
 Checksums and SHA-256 digests matched across repetitions and two runs (`~0.2%–2.1%` relative difference between two benchmark runs). Sample CLI (`data/sample_bonds.json`, `SYNTHETIC_ILLUSTRATIVE_DATA_NOT_REAL_MARKET_DATA`) passes deterministically (`bond_count=2`). `tracemalloc` tracks transient Python heap only, excluding CPython RSS and preloaded `Bond` objects.
 
 ## 7. Trade-Off Analysis & Scalability Limits
-Pure Python `Decimal` plus per-call schedule generation prioritizes exact auditability over C/NumPy speed, with per-item p95 latency of approximately 4.5 ms across the tested portfolios and sequential single-process throughput of approximately 954 ops/s for 10,000 bonds. Unsupported features include `30/360`/`ACT/ACT`, `coupon_rate > 1`, curve bootstrapping, non-linear interpolation, ex-dividend record dates, live feeds, empirical demand datasets, and parallelism. `Dockerfile` (locked `uv`) is `NOT VERIFIED` locally (Docker absent); remote CI (`.github/workflows/tests.yml`) is `PENDING` push.
+
+Pure Python `Decimal` arithmetic and per-call schedule generation prioritize numerical precision, deterministic behavior, and auditability over the raw execution speed of C/NumPy-based implementations.
+
+The benchmark results demonstrate per-item P95 latency of approximately 4.5 ms across the tested portfolios and sequential single-process throughput of approximately 954 operations/second for 10,000 bonds.
+
+Unsupported features include `30/360`/`ACT/ACT`, coupon rates above 100%, yield-curve bootstrapping, non-linear interpolation, ex-dividend record-date modeling, live market-data feeds, empirical demand datasets, and parallel execution.
+
+The current implementation focuses on deterministic single-process execution and explicitly defined financial conventions. Further scalability improvements could include parallel portfolio processing, curve bootstrapping, and integration with live market-data providers.
 
 ## 8. AI Assistance Audit Log (Mandatory)
-ChatGPT is the only confirmed AI tool used during development for brainstorming validation rules, module structure, and edge-case checklists. All code, formulas, tests, and docs were reviewed by the candidate against the 284-test suite and benchmark outputs. No independently verifiable AI-introduced defect is recorded in git history, so none is fabricated.
+
+AI-assisted development tools were used throughout the BondForge development lifecycle for planning, implementation support, debugging, testing, and development automation.
+
+| AI Tool | Purpose & Contributions |
+|---|---|
+| **ChatGPT** | Used for brainstorming, requirement analysis, architectural planning, implementation strategies, edge-case identification, technical discussions, and prompt development. Assisted in breaking down complex financial engineering requirements into manageable implementation tasks. |
+| **Antigravity** | Used primarily for coding assistance, implementing development tasks, debugging, identifying issues, and fixing code-related problems across the project modules. |
+| **GitHub Copilot** | Used for coding assistance, CI/CD workflow development, GitHub automation, test-related tasks, and supporting repository-level development and validation workflows. |
+
+**Verification & Responsibility:** AI tools served as development assistants. The candidate retained responsibility for reviewing implementation decisions, understanding the financial logic, validating generated changes, and evaluating project outputs. Final verification was performed through the project's automated test suite, benchmark results, and sample CLI execution.
+
+The final submission reflects the candidate's review and integration of the implementation, with reported results supported by the recorded test and benchmark artifacts.
