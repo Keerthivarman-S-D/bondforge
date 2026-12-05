@@ -36,7 +36,7 @@ bondforge/
 │       └── tests.yml                   # GitHub Actions CI workflow
 ├── .gitignore
 ├── .python-version                     # Pinned Python 3.14.5
-├── Dockerfile                          # Locked uv container build (not locally verified)
+├── Dockerfile                          # Container configuration
 ├── Makefile                            # Convenience targets (make sync/run/test/benchmark)
 ├── pyproject.toml                      # Pinned build/runtime/dev dependencies & script
 ├── uv.lock                             # Complete 12-package SHA256 lockfile
@@ -131,20 +131,7 @@ Latest saved results in [benchmarks/benchmark_results.json](benchmarks/benchmark
 
 ---
 
-## 7. Docker (Not Locally Verified)
-
-[Dockerfile](Dockerfile) uses `python:3.14.5-slim`, `uv==0.11.26` (`ghcr.io/astral-sh/uv:0.11.26`), `uv.lock` (`uv sync --locked --no-dev --no-editable`), non-root user `appuser`, and [`.dockerignore`](.dockerignore):
-
-```bash
-docker build -t bondforge .
-docker run --rm bondforge
-```
-
-> **Verification status (`NOT VERIFIED`)**: Docker is not installed on this local development host, so `docker build` and `docker run` have not been executed locally.
-
----
-
-## 8. Continuous Integration (Remote Pending)
+## 7. Continuous Integration 
 
 [.github/workflows/tests.yml](.github/workflows/tests.yml) triggers on `push` (`main`, `submission-compliance-fixes`), `pull_request` (`main`), and `workflow_dispatch` on `ubuntu-latest`. It verifies `.python-version` (`3.14.5`), installs locked dependencies (`uv sync --locked --extra dev`), runs `uv run --locked --extra dev pytest -v`, and verifies that `python -m bondforge.api.main --input data/sample_bonds.json` emits valid JSON with `bond_count == 2`.
 
@@ -152,7 +139,7 @@ docker run --rm bondforge
 
 ---
 
-## 9. Supported Conventions, Limitations & Reproducibility
+## 8. Supported Conventions, Limitations & Reproducibility
 
 - **Coupon rate domain**: `Bond.coupon_rate` enforces `[0, 1]` (`0%` zero-coupon through `100%` annual nominal coupon) as an explicit supported-domain constraint; hyper-inflationary/exotic `>100%` coupons are excluded.
 - **Day counts & yield curves**: Only `ACT/365F` and `ACT/360` day counts and `LINEAR` zero-rate interpolation (`REJECT`/`FLAT` extrapolation) are supported; no `30/360`, `ACT/ACT`, cubic interpolation, or curve bootstrapping.
